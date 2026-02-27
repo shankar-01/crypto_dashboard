@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background: #0b0e11; color: white; }
+        .stat-card { background: #1e2329; border-radius: 15px; padding: 20px; border: 1px solid #333; }
+        .price-up { color: #0ecb81; }
+        .price-down { color: #f6465d; }
+        .btn-crypto { border: 1px solid #474d57; color: #eaecef; }
+        .btn-active { background: #f0b90b !important; color: black !important; border: none; }
+    </style>
+</head>
+<body>
+<div class="container py-5">
+    <div class="d-flex justify-content-center gap-2 mb-4">
+        {% for id, ticker in coins.items() %}
+        <a href="/?coin={{ id }}" class="btn btn-crypto {{ 'btn-active' if selected_coin == id }}">
+            {{ ticker }}
+        </a>
+        {% endfor %}
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="stat-card text-center h-100">
+                <h2 class="text-capitalize">{{ selected_coin }}</h2>
+                <h1 class="display-4 fw-bold">${{ price }}</h1>
+                <p class="fs-4 {{ 'price-up' if change >= 0 else 'price-down' }}">
+                    {{ '+' if change >= 0 }}{{ change }}% (24h)
+                </p>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="stat-card h-100">
+                <h5 class="mb-3">Media Sentiment Analysis</h5>
+                <div style="height: 200px;">
+                    <canvas id="sentChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-5 stat-card">
+        <h5>Recent Headlines</h5>
+        <div class="list-group list-group-flush mt-3">
+            {% for art in articles %}
+            <a href="{{ art.url }}" class="list-group-item bg-transparent text-white border-secondary d-flex justify-content-between align-items-center">
+                <div>
+                    <span class="badge {{ 'bg-success' if art.vibe == 'Positive' else 'bg-danger' if art.vibe == 'Negative' else 'bg-secondary' }} me-2">
+                        {{ art.vibe }}
+                    </span>
+                    {{ art.title }}
+                </div>
+                <small class="text-muted ms-3 text-nowrap">{{ art.source }}</small>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div id="data-bridge" data-sent='{{ sentiment_data | tojson | safe }}' style="display:none;"></div>
+
+<script>
+    const ctx = document.getElementById('sentChart').getContext('2d');
+    const rawData = JSON.parse(document.getElementById('data-bridge').dataset.sent);
+    
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: Object.keys(rawData),
+            datasets: [{
+                data: Object.values(rawData),
+                backgroundColor: ['#0ecb81', '#64748b', '#f6465d'],
+                borderRadius: 8
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { x: { display: false }, y: { ticks: { color: '#fff' } } }
+        }
+    });
+</script>
+</body>
+</html>
